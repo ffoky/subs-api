@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/Masterminds/squirrel"
 	"github.com/google/uuid"
@@ -23,6 +24,7 @@ const (
 	userIdCol      = "user_id"
 	startDateCol   = "start_date"
 	expDateCol     = "expiration_date"
+	updatedAtCol   = "updated_at"
 )
 
 type SubscriptionRepoImpl struct {
@@ -60,7 +62,7 @@ func (sr *SubscriptionRepoImpl) Get(ctx context.Context, ID uuid.UUID) (entity.S
 		PlaceholderFormat(squirrel.Dollar).
 		ToSql()
 	if err != nil {
-		return entity.Subscription{}, fmt.Errorf("create query: %w", err)
+		return entity.Subscription{}, fmt.Errorf("get query: %w", err)
 	}
 
 	var sub entity.Subscription
@@ -87,6 +89,7 @@ func (sr *SubscriptionRepoImpl) Update(ctx context.Context, sub entity.Subscript
 		Set(priceCol, sub.Price).
 		Set(startDateCol, sub.StartDate).
 		Set(expDateCol, sub.ExpirationDate).
+		Set(updatedAtCol, time.Now()).
 		Where(squirrel.Eq{idCol: sub.ID}).
 		PlaceholderFormat(squirrel.Dollar).
 		ToSql()
@@ -100,7 +103,7 @@ func (sr *SubscriptionRepoImpl) Update(ctx context.Context, sub entity.Subscript
 	}
 
 	if res.RowsAffected() == 0 {
-		return pgx.ErrNoRows
+		return domain.ErrNotFound
 	}
 
 	return nil
@@ -121,7 +124,7 @@ func (sr *SubscriptionRepoImpl) Delete(ctx context.Context, id uuid.UUID) error 
 	}
 
 	if res.RowsAffected() == 0 {
-		return pgx.ErrNoRows
+		return domain.ErrNotFound
 	}
 
 	return nil
@@ -167,6 +170,10 @@ func (sr *SubscriptionRepoImpl) List(ctx context.Context, filter domain.Subscrip
 		subs = append(subs, sub)
 	}
 
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("list rows: %w", err)
+	}
+
 	return subs, nil
 }
 
@@ -206,6 +213,10 @@ func (sr *SubscriptionRepoImpl) ListByPeriod(ctx context.Context, filter domain.
 			return nil, fmt.Errorf("list by period scan: %w", err)
 		}
 		subs = append(subs, sub)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("list by period rows: %w", err)
 	}
 
 	return subs, nil

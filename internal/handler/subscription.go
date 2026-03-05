@@ -128,7 +128,7 @@ func (h *SubscriptionHandler) GetHandler(w http.ResponseWriter, r *http.Request)
 // @Accept       json
 // @Produce      json
 // @Param        id       path      string          true  "ID подписки"  example("550e8400-e29b-41d4-a716-446655440000")
-// @Param        request  body      createRequest   true  "Данные подписки"
+// @Param        request  body      updateRequest   true  "Данные подписки"
 // @Success      200      {object}  object{status=string}
 // @Failure      400      {object}  errorResponse
 // @Failure      404      {object}  errorResponse
@@ -141,21 +141,25 @@ func (h *SubscriptionHandler) UpdateHandler(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	var req createRequest
+	var req updateRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeJSON(w, http.StatusBadRequest, errorResponse{Error: "invalid request body"})
 		return
 	}
 
-	userID, err := uuid.Parse(req.UserID)
-	if err != nil {
-		writeJSON(w, http.StatusBadRequest, errorResponse{Error: "invalid user_id"})
+	if req.ServiceName == "" {
+		writeJSON(w, http.StatusBadRequest, errorResponse{Error: "service_name is required"})
+		return
+	}
+
+	if req.Price <= 0 {
+		writeJSON(w, http.StatusBadRequest, errorResponse{Error: "price must be positive"})
 		return
 	}
 
 	startDate, err := parseDate(req.StartDate)
 	if err != nil {
-		writeJSON(w, http.StatusBadRequest, errorResponse{Error: "invalid start_date"})
+		writeJSON(w, http.StatusBadRequest, errorResponse{Error: "invalid start_date, expected MM-YYYY"})
 		return
 	}
 
@@ -163,7 +167,7 @@ func (h *SubscriptionHandler) UpdateHandler(w http.ResponseWriter, r *http.Reque
 	if req.ExpirationDate != nil {
 		parsed, err := parseDate(*req.ExpirationDate)
 		if err != nil {
-			writeJSON(w, http.StatusBadRequest, errorResponse{Error: "invalid expiration_date"})
+			writeJSON(w, http.StatusBadRequest, errorResponse{Error: "invalid expiration_date, expected MM-YYYY"})
 			return
 		}
 		expDate = &parsed
@@ -173,7 +177,6 @@ func (h *SubscriptionHandler) UpdateHandler(w http.ResponseWriter, r *http.Reque
 		ID:             id,
 		ServiceName:    req.ServiceName,
 		Price:          req.Price,
-		UserID:         userID,
 		StartDate:      startDate,
 		ExpirationDate: expDate,
 	}

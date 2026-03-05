@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
+
 	"subsAPI/internal/application/mocks"
 	"subsAPI/internal/domain"
 	"subsAPI/internal/domain/entity"
